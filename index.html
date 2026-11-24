@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#176b4d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Indian Food Nutrition Tracker</title>
+<style>
+:root{--green:#176b4d;--bg:#f4f7f5;--card:#fff;--muted:#65736b;--line:#e2e9e4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:#18231d}
+header{background:var(--green);color:white;padding:22px 18px 26px;border-radius:0 0 22px 22px}
+header h1{font-size:22px;margin:0 0 5px}header p{margin:0;opacity:.88;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #142d1b08}
+h2{font-size:18px;margin:0 0 13px}.muted{color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:#eef6f1;border-radius:12px;padding:12px}.stat b{display:block;font-size:23px;color:var(--green)}.stat span{font-size:12px;color:var(--muted)}
+.nutrients{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.nut{background:#f6f8f6;padding:10px;border-radius:10px}.nut b{display:block;font-size:17px}.nut small{color:var(--muted)}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}
+input,select,button{font:inherit}input,select{width:100%;padding:11px;border:1px solid #cbd7ce;border-radius:10px;background:white;color:#18231d}
+.row{display:grid;grid-template-columns:1fr 110px;gap:10px}.btn{border:0;background:var(--green);color:white;padding:12px 16px;border-radius:11px;font-weight:650;cursor:pointer;width:100%;margin-top:12px}.btn.secondary{background:#e9f1ec;color:var(--green)}.foodrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.foodrow:last-child{border:0}.foodrow strong{display:block}.foodrow small{color:var(--muted)}.delete{border:0;background:#fff0ee;color:#a33326;border-radius:8px;padding:7px 10px}
+.progress{height:9px;background:#e5ece7;border-radius:20px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;background:#2b9b68;width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mealhead{font-weight:700;margin:12px 0 4px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>🍛 Indian Food Nutrition Tracker</h1><p>Calories • Carbs • Protein • Fat • Fibre • Sugar</p></header>
+<main>
+<section class="card">
+<h2>Today's summary</h2>
+<div class="stats">
+<div class="stat"><b id="kcal">0</b><span>Calories (kcal)</span></div>
+<div class="stat"><b id="carbs">0 g</b><span>Carbohydrates</span></div>
+<div class="stat"><b id="protein">0 g</b><span>Protein</span></div>
+<div class="stat"><b id="fat">0 g</b><span>Total fat</span></div>
+</div>
+<div class="nutrients">
+<div class="nut"><b id="fibre">0 g</b><small>Fibre</small></div>
+<div class="nut"><b id="sugar">0 g</b><small>Sugar</small></div>
+<div class="nut"><b id="remaining">1800</b><small>Calories left</small></div>
+</div>
+<label for="goal">Daily calorie target (kcal)</label><input id="goal" type="number" min="1" value="1800">
+<div class="progress"><i id="bar"></i></div><div class="muted" id="percent">0% of calorie target</div>
+</section>
+<section class="card">
+<h2>Add food</h2>
+<div class="two">
+<div><label for="meal">Meal</label><select id="meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select></div>
+<div><label for="date">Date</label><input id="date" type="date"></div>
+</div>
+<label for="search">Search Indian food</label><input id="search" type="search" placeholder="Try idli, dosa, rice, chicken...">
+<label for="food">Food item</label><select id="food"></select>
+<div class="row"><div><label for="qty">Quantity (grams)</label><input id="qty" type="number" min="1" value="100"></div><div><label>Calories</label><input id="preview" readonly value="130 kcal"></div></div>
+<button class="btn" id="add">Add to food diary</button>
+<p class="muted">Nutrition values are estimates per 100 g. Recipes, oil, portion size and cooking methods change the actual values.</p>
+</section>
+<section class="card">
+<h2>Food diary</h2><div id="diary" class="muted">No food entries for this date yet.</div>
+<button class="btn secondary" id="clear">Clear entries for this date</button>
+</section>
+<section class="card">
+<h2>Custom food</h2>
+<p class="muted">Add a food or recipe that is not in the list. Enter nutrition per 100 g from its label or recipe calculation.</p>
+<label for="customName">Food name</label><input id="customName" placeholder="e.g. Homemade vegetable kurma">
+<div class="two">
+<div><label for="cKcal">Calories</label><input id="cKcal" type="number" min="0" placeholder="kcal"></div>
+<div><label for="cCarbs">Carbs (g)</label><input id="cCarbs" type="number" min="0" placeholder="g"></div>
+<div><label for="cProtein">Protein (g)</label><input id="cProtein" type="number" min="0" placeholder="g"></div>
+<div><label for="cFat">Fat (g)</label><input id="cFat" type="number" min="0" placeholder="g"></div>
+<div><label for="cFibre">Fibre (g)</label><input id="cFibre" type="number" min="0" placeholder="g"></div>
+<div><label for="cSugar">Sugar (g)</label><input id="cSugar" type="number" min="0" placeholder="g"></div>
+</div><button class="btn secondary" id="saveCustom">Save custom food</button>
+</section>
+<p class="muted">This app stores entries on this device/browser. It is a food tracker, not medical advice. For diabetes, use your clinician's individual carbohydrate target and count total carbohydrates, not just sugar.</p>
+</main>
+<script>
+const baseFoods=[
+["Idli",58,12.0,2.0,.4,.8,.2],["Plain dosa",168,25,4,5,1.5,1],["Masala dosa",220,30,4,9,2,2],["Pongal",165,22,4,7,1.5,1],["Upma",150,22,4,5,2,1],["Poori",300,40,6,14,2,1],["Chapati",120,20,3.5,3,3,1],["Parotta",300,42,6,12,2,2],["Cooked white rice",130,28.2,2.7,.3,.4,0.1],["Cooked brown rice",123,25.6,2.7,1,.4,.2],["Curd rice",150,22,4,5,.5,2],["Lemon rice",180,27,4,6,1,1],["Tomato rice",170,27,3.5,5,2,3],["Vegetable biryani",180,27,4,6,2,2],["Chicken biryani",200,24,9,8,1,1],["Mutton biryani",220,23,9,10,1,1],["Sambar",65,9,3,2,3,2],["Rasam",35,5,1,1,1,1],["Coconut chutney",250,8,3,23,5,3],["Potato curry",130,19,2,5,2,2],["Dal",115,18,7,2,7,2],["Paneer butter masala",220,8,10,17,2,4],["Chicken curry",170,5,16,10,1,2],["Tandoori chicken",190,2,27,8,0,1],["Boiled egg",155,1.1,13,11,0,1.1],["Omelette",180,1,11,14,0,1],["Fish curry",130,4,15,6,1,1],["Fried fish",240,10,20,14,0,0],["Prawn curry",140,5,17,6,1,1],["Milk",62,4.8,3.2,3.3,0,5],["Tea with milk and sugar",45,7,1,1.5,0,6],["Coffee with milk and sugar",60,8,1.5,2,0,7],["Buttermilk",25,3,1.5,.8,0,2],["Banana",89,22.8,1.1,.3,2.6,12],["Apple",52,13.8,.3,.2,2.4,10],["Papaya",43,10.8,.5,.3,1.7,7.8],["Watermelon",30,7.6,.6,.2,.4,6.2],["Almonds",579,21.6,21.2,49.9,12.5,4.4],["Peanuts",567,16.1,25.8,49.2,8.5,4.7],["Murukku",500,55,7,27,3,2],["Samosa",300,32,6,17,3,2],["Biscuits",480,68,7,20,2,22]
+];
+let foods=baseFoods.map((a,i)=>({id:"b"+i,name:a[0],kcal:a[1],carbs:a[2],protein:a[3],fat:a[4],fibre:a[5],sugar:a[6]}));
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toLocaleDateString("en-CA");
+$("date").value=today();
+const load=()=>JSON.parse(localStorage.getItem("ift_entries")||"[]");
+const save=x=>localStorage.setItem("ift_entries",JSON.stringify(x));
+const customLoad=()=>JSON.parse(localStorage.getItem("ift_custom")||"[]");
+function renderOptions(){let q=$("search").value.toLowerCase();let list=foods.filter(f=>f.name.toLowerCase().includes(q));$("food").innerHTML=list.map(f=>`<option value="${f.id}">${f.name}</option>`).join("");updatePreview()}
+function chosen(){return foods.find(f=>f.id===$("food").value)||foods[0]}
+function updatePreview(){let f=chosen();$("preview").value=f?Math.round(f.kcal*(+$("qty").value||0)/100)+" kcal":"—"}
+function render(){
+let date=$("date").value,entries=load().filter(e=>e.date===date);
+let sums={kcal:0,carbs:0,protein:0,fat:0,fibre:0,sugar:0};
+entries.forEach(e=>Object.keys(sums).forEach(k=>sums[k]+=e[k]||0));
+Object.keys(sums).forEach(k=>$(k).textContent=(k==="kcal"?Math.round(sums[k]):sums[k].toFixed(1))+(k==="kcal"?"":" g"));
+let goal=+$("goal").value||1800,remain=goal-sums.kcal;
+$("remaining").textContent=Math.round(remain)+" kcal";$("bar").style.width=Math.min(100,sums.kcal/goal*100)+"%";$("percent").textContent=Math.round(sums.kcal/goal*100)+"% of calorie target";
+let out="";["Breakfast","Lunch","Dinner","Snacks"].forEach(m=>{let es=entries.filter(e=>e.meal===m);if(es.length){out+=`<div class="mealhead">${m}</div>`;es.forEach(e=>{out+=`<div class="foodrow"><div><strong>${e.name}</strong><small>${e.qty} g · ${Math.round(e.kcal)} kcal · carbs ${e.carbs.toFixed(1)} g</small></div><button class="delete" data-del="${e.id}">Remove</button></div>`})}});
+$("diary").innerHTML=out||"No food entries for this date yet.";
+document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{save(load().filter(e=>e.id!==b.dataset.del));render()});
+}
+$("search").addEventListener("input",renderOptions);$("food").addEventListener("change",updatePreview);$("qty").addEventListener("input",updatePreview);
+$("date").addEventListener("change",render);$("goal").addEventListener("input",render);
+$("add").onclick=()=>{let f=chosen(),q=+$("qty").value;if(!f||q<=0)return;let e={id:String(Date.now()),date:$("date").value,meal:$("meal").value,name:f.name,qty:q};["kcal","carbs","protein","fat","fibre","sugar"].forEach(k=>e[k]=f[k]*q/100);let all=load();all.push(e);save(all);render()};
+$("clear").onclick=()=>{if(confirm("Clear all food entries for this date?")){save(load().filter(e=>e.date!==$("date").value));render()}};
+$("saveCustom").onclick=()=>{let name=$("customName").value.trim();if(!name){alert("Enter a food name");return}let f={id:"c"+Date.now(),name};["kcal","carbs","protein","fat","fibre","sugar"].forEach(k=>f[k]=+$("c"+k[0].toUpperCase()+k.slice(1)).value||0);foods.push(f);localStorage.setItem("ift_custom",JSON.stringify(customLoad().concat(f)));["customName","cKcal","cCarbs","cProtein","cFat","cFibre","cSugar"].forEach(id=>$(id).value="");renderOptions();alert("Custom food saved")};
+foods=foods.concat(customLoad());renderOptions();render();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
+</script>
+</body></html>
