@@ -73,6 +73,18 @@ input,select,button{font:inherit}input,select{width:100%;padding:11px;border:1px
 <div><label for="cSugar">Sugar (g)</label><input id="cSugar" type="number" min="0" placeholder="g"></div>
 </div><button class="btn secondary" id="saveCustom">Save custom food</button>
 </section>
+<section class="card" id="reports">
+<h2>Date-wise reports</h2>
+<p class="muted">Review daily totals, search records by date, and compare date ranges. Reports use entries saved on this device.</p>
+<div class="two"><div><label for="reportDate">Select date</label><input id="reportDate" type="date"></div><div><label for="reportSearch">Search dates (YYYY-MM-DD)</label><input id="reportSearch" type="search" placeholder="Enter a date or year"></div></div>
+<div class="stats" style="margin-top:12px"><div class="stat"><b id="rKcal">0</b><span>Calories (kcal)</span></div><div class="stat"><b id="rCarbs">0 g</b><span>Carbs</span></div><div class="stat"><b id="rProtein">0 g</b><span>Protein</span></div><div class="stat"><b id="rFat">0 g</b><span>Fat</span></div></div>
+<div class="nutrients"><div class="nut"><b id="rFibre">0 g</b><small>Fibre</small></div><div class="nut"><b id="rSugar">0 g</b><small>Sugar</small></div></div>
+<div id="reportDiary" class="muted" style="margin-top:12px">Select a date to view its entries.</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h2>Compare date range</h2>
+<div class="two"><div><label for="fromDate">From</label><input id="fromDate" type="date"></div><div><label for="toDate">To</label><input id="toDate" type="date"></div></div><div id="rangeReport" class="muted" style="margin-top:12px">Choose a date range.</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h2>Weekly / monthly summary</h2>
+<div class="two"><div><label for="summaryMode">Period</label><select id="summaryMode"><option value="week">Last 7 days</option><option value="month">This month</option></select></div><div><label for="summaryDate">Based on date</label><input id="summaryDate" type="date"></div></div><div id="periodReport" class="muted" style="margin-top:12px"></div>
+</section>
 <p class="muted">This app stores entries on this device/browser. It is a food tracker, not medical advice. For diabetes, use your clinician's individual carbohydrate target and count total carbohydrates, not just sugar.</p>
 </main>
 <script>
@@ -106,6 +118,64 @@ $("add").onclick=()=>{let f=chosen(),q=+$("qty").value;if(!f||q<=0)return;let e=
 $("clear").onclick=()=>{if(confirm("Clear all food entries for this date?")){save(load().filter(e=>e.date!==$("date").value));render()}};
 $("saveCustom").onclick=()=>{let name=$("customName").value.trim();if(!name){alert("Enter a food name");return}let f={id:"c"+Date.now(),name};["kcal","carbs","protein","fat","fibre","sugar"].forEach(k=>f[k]=+$("c"+k[0].toUpperCase()+k.slice(1)).value||0);foods.push(f);localStorage.setItem("ift_custom",JSON.stringify(customLoad().concat(f)));["customName","cKcal","cCarbs","cProtein","cFat","cFibre","cSugar"].forEach(id=>$(id).value="");renderOptions();alert("Custom food saved")};
 foods=foods.concat(customLoad());renderOptions();render();
+
+function reportTotals(entries){
+ const s={kcal:0,carbs:0,protein:0,fat:0,fibre:0,sugar:0};
+ entries.forEach(e=>Object.keys(s).forEach(k=>s[k]+=Number(e[k])||0));return s;
+}
+function reportDateKey(d){return d.toLocaleDateString("en-CA")}
+function showDateReport(){
+ const d=$("reportDate").value,es=load().filter(e=>e.date===d),s=reportTotals(es);
+ ["kcal","carbs","protein","fat","fibre","sugar"].forEach(k=>{
+  const id="r"+k.charAt(0).toUpperCase()+k.slice(1);
+  $(id).textContent=(k==="kcal"?Math.round(s[k]):s[k].toFixed(1))+(k==="kcal"?"":" g");
+ });
+ let out="";
+ ["Breakfast","Lunch","Dinner","Snacks"].forEach(m=>{
+  const a=es.filter(e=>e.meal===m);
+  if(a.length){
+   out+='<div class="mealhead">'+m+'</div>';
+   a.forEach(e=>{out+='<div class="foodrow"><div><strong>'+e.name+'</strong><small>'+e.qty+' g · '+Math.round(e.kcal)+' kcal · Carbs '+e.carbs.toFixed(1)+' g · Protein '+e.protein.toFixed(1)+' g · Fat '+e.fat.toFixed(1)+' g</small></div></div>';});
+  }
+ });
+ $("reportDiary").innerHTML=out||"No entries recorded for this date.";
+}
+function showRangeReport(){
+ const from=$("fromDate").value,to=$("toDate").value;
+ if(!from||!to||from>to){$("rangeReport").textContent="Choose a valid start and end date.";return;}
+ const es=load().filter(e=>e.date>=from&&e.date<=to),s=reportTotals(es),days=new Set(es.map(e=>e.date)).size;
+ $("rangeReport").innerHTML=
+ '<div class="stats"><div class="stat"><b>'+Math.round(s.kcal)+'</b><span>Total kcal</span></div><div class="stat"><b>'+(s.kcal/Math.max(1,days)).toFixed(0)+'</b><span>Average kcal per logged day</span></div><div class="stat"><b>'+s.carbs.toFixed(1)+' g</b><span>Total carbs</span></div><div class="stat"><b>'+days+'</b><span>Days with entries</span></div></div>'+
+ '<div class="nutrients"><div class="nut"><b>'+s.protein.toFixed(1)+' g</b><small>Protein</small></div><div class="nut"><b>'+s.fat.toFixed(1)+' g</b><small>Fat</small></div><div class="nut"><b>'+s.fibre.toFixed(1)+' g</b><small>Fibre</small></div><div class="nut"><b>'+s.sugar.toFixed(1)+' g</b><small>Sugar</small></div></div>';
+}
+function showPeriodReport(){
+ const base=$("summaryDate").value||today(),d=new Date(base+"T12:00:00"),mode=$("summaryMode").value;
+ let start=new Date(d);
+ if(mode==="week")start.setDate(d.getDate()-6);else start=new Date(d.getFullYear(),d.getMonth(),1);
+ const from=reportDateKey(start),to=reportDateKey(d),es=load().filter(e=>e.date>=from&&e.date<=to),s=reportTotals(es);
+ const days=mode==="week"?7:d.getDate();
+ $("periodReport").innerHTML=
+ '<div class="stats"><div class="stat"><b>'+Math.round(s.kcal/days)+'</b><span>Average kcal/day</span></div><div class="stat"><b>'+(s.carbs/days).toFixed(1)+' g</b><span>Average carbs/day</span></div><div class="stat"><b>'+(s.protein/days).toFixed(1)+' g</b><span>Average protein/day</span></div><div class="stat"><b>'+(s.fat/days).toFixed(1)+' g</b><span>Average fat/day</span></div></div>'+
+ '<p class="muted">'+(mode==="week"?"Last 7 days":"Month to date")+": "+from+" to "+to+". Days without logged food count as zero in these averages.</p>";
+}
+function searchDateRecords(){
+ const q=$("reportSearch").value.trim(),dates=[...new Set(load().map(e=>e.date))].filter(d=>!q||d.indexOf(q)>=0).sort().reverse();
+ const found=dates.slice(0,30);
+ $("reportDiary").innerHTML=found.length?found.map(d=>{
+  const es=load().filter(e=>e.date===d),s=reportTotals(es);
+  return '<div class="foodrow"><div><strong>'+d+'</strong><small>'+Math.round(s.kcal)+' kcal · Carbs '+s.carbs.toFixed(1)+' g · '+es.length+' items</small></div><button class="delete" data-report-date="'+d+'">View</button></div>';
+ }).join(""):"No matching dates found.";
+ document.querySelectorAll("[data-report-date]").forEach(b=>b.onclick=()=>{$("reportDate").value=b.dataset.reportDate;showDateReport();});
+}
+$("reportDate").value=today();$("summaryDate").value=today();
+const rangeStart=new Date();rangeStart.setDate(rangeStart.getDate()-6);
+$("fromDate").value=reportDateKey(rangeStart);$("toDate").value=today();
+$("reportDate").addEventListener("change",showDateReport);
+$("reportSearch").addEventListener("input",searchDateRecords);
+["fromDate","toDate"].forEach(id=>$(id).addEventListener("change",showRangeReport));
+["summaryMode","summaryDate"].forEach(id=>$(id).addEventListener("change",showPeriodReport));
+showDateReport();showRangeReport();showPeriodReport();
+
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
 </script>
 </body></html>
